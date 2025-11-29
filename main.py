@@ -64,14 +64,50 @@ cursor.execute('''CREATE TABLE IF NOT EXISTS cases (
 
 
 def MainWindow(opened=False, openedData={}):
+    """
+    Main application window initialization and logic.
+
+    This function sets up the Tkinter GUI, handles user interactions, manages the database,
+    and controls the flow of the application. It supports creating new cases, opening existing
+    cases, editing data, drawing audiograms, and generating reports.
+
+    Args:
+        opened (bool, optional): Flag indicating if the window is opening an existing case. Defaults to False.
+        openedData (dict, optional): Dictionary containing data for the opened case if `opened` is True. Defaults to {}.
+
+    Returns:
+        None
+    """
     # global Y
     
     # Function for Open Dialog
     def newCase():
+        """
+        Resets the application to start a new case.
+
+        Destroys the current root window and re-initializes `MainWindow` to clear all fields and state.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         root.destroy()
         MainWindow()
 
     def openACase():
+        """
+        Opens a dialog to select and load an existing case from the database.
+
+        Displays a list of cases in a Treeview. Users can sort, select, open, or delete cases.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         new_win = Toplevel()
         cursor.execute('SELECT * FROM cases')
         res = cursor.fetchall()
@@ -79,6 +115,17 @@ def MainWindow(opened=False, openedData={}):
         tv.pack()
         # sort
         def treeview_sort_column(tv, col, reverse):
+            """
+            Sorts the Treeview column.
+
+            Args:
+                tv (ttk.Treeview): The Treeview widget.
+                col (str): The column identifier to sort by.
+                reverse (bool): Whether to sort in descending order.
+
+            Returns:
+                None
+            """
             l = [(tv.set(k, col), k) for k in tv.get_children('')]
             l.sort(reverse=reverse)
 
@@ -102,6 +149,15 @@ def MainWindow(opened=False, openedData={}):
         for r in res:
             tv.insert('', 'end', values=(r[0], r[1], r[2], r[5]))
         def delete_the_data():
+            """
+            Deletes the selected case from the database.
+
+            Args:
+                None
+
+            Returns:
+                None
+            """
             itemIndex = tv.focus()
             openedData = tv.item(itemIndex)
             cursor.execute('DELETE FROM cases WHERE id = ?', [openedData['values'][0]])
@@ -111,6 +167,15 @@ def MainWindow(opened=False, openedData={}):
             pass
 
         def open_the_data():
+            """
+            Loads the selected case data and restarts MainWindow with the data.
+
+            Args:
+                None
+
+            Returns:
+                None
+            """
             itemIndex = tv.focus()
             if itemIndex == '':
                 messagebox.showerror(title="Open Error", message="No Case Seelected!")
@@ -141,6 +206,17 @@ def MainWindow(opened=False, openedData={}):
     root.title("Ascending Audiology")
     
     def export():
+        """
+        Exports the entire database of cases to a CSV file.
+
+        The 'graphs' column is excluded from the export.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         db_df = pd.read_sql_query("SELECT * FROM cases", conn)
         db_df = db_df.drop('graphs', axis=1)
         db_df.to_csv('database.csv', index=False)
@@ -173,6 +249,15 @@ def MainWindow(opened=False, openedData={}):
     my_canvas.configure(yscrollcommand=my_scrollbar)
     my_canvas.bind('<Configure>', lambda e: my_canvas.configure(scrollregion=my_canvas.bbox('all')))
     def on_mousewheel(event):
+        """
+        Handles mouse wheel scrolling for the main canvas.
+
+        Args:
+            event (tk.Event): The mouse wheel event.
+
+        Returns:
+            None
+        """
         my_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
     my_canvas.bind_all("<MouseWheel>", on_mousewheel)
 
@@ -339,25 +424,75 @@ def MainWindow(opened=False, openedData={}):
 
 
     def le_get_oval_centre(coords):
+        """
+        Calculates the center coordinates of an oval.
+
+        Args:
+            coords (list): A list of coordinates [x1, y1, x2, y2].
+
+        Returns:
+            list: A list [center_x, center_y].
+        """
         x = (coords[0] + coords[2])//2
         y = (coords[1] + coords[3])//2
         return [x, y]
 
     def re_get_oval_centre(coords):
+        """
+        Calculates the center coordinates of an oval for the right ear graph.
+
+        Args:
+            coords (list): A list of coordinates [x1, y1, x2, y2].
+
+        Returns:
+            list: A list [center_x, center_y].
+        """
         x = (coords[0] + coords[2])//2
         y = (coords[1] + coords[3])//2
         return [x, y]
 
 
     def le_set_oval_coords(t, xy):
+        """
+        Sets the coordinates of the specified oval on the left ear graph.
+
+        Args:
+            t (int): The canvas item ID of the oval.
+            xy (tuple): A tuple (x, y) representing the new center coordinates.
+
+        Returns:
+            None
+        """
         x, y = xy
         c.coords(t, (x - 5, y - 5, x + 5, y + 5))
 
     def re_set_oval_coords(t, xy):
+        """
+        Sets the coordinates of the specified oval on the right ear graph.
+
+        Args:
+            t (int): The canvas item ID of the oval.
+            xy (tuple): A tuple (x, y) representing the new center coordinates.
+
+        Returns:
+            None
+        """
         x, y = xy
         c2.coords(t, (x - 5, y - 5, x + 5, y + 5))
 
     def le_check_y_for_same(arg, x_chord, y_chord):
+        """
+        Checks if a point already exists at the given X coordinate on the left ear graph for a specific symbol type.
+        If it exists, the old point is removed.
+
+        Args:
+            arg (str): The symbol type/key in the `points` dictionary.
+            x_chord (int): The X coordinate.
+            y_chord (int): The Y coordinate (not used for matching, but for logging if needed).
+
+        Returns:
+            bool: True if a point was found and removed, False otherwise.
+        """
         exists_any = False
         temp_items = []
         for item in points[arg]:
@@ -374,6 +509,18 @@ def MainWindow(opened=False, openedData={}):
         return exists_any
 
     def re_check_y_for_same(arg, x_chord, y_chord):
+        """
+        Checks if a point already exists at the given X coordinate on the right ear graph for a specific symbol type.
+        If it exists, the old point is removed.
+
+        Args:
+            arg (str): The symbol type/key in the `points` dictionary.
+            x_chord (int): The X coordinate.
+            y_chord (int): The Y coordinate.
+
+        Returns:
+            bool: True if a point was found and removed, False otherwise.
+        """
         exists_any = False
         temp_items = []
         for item in points[arg]:
@@ -390,6 +537,16 @@ def MainWindow(opened=False, openedData={}):
         return exists_any
 
     def le_remove_points(e):
+        """
+        Removes points from the left ear graph based on the current cursor position.
+        Triggered by a mouse click when in 'remove points' mode.
+
+        Args:
+            e (tk.Event): The mouse event.
+
+        Returns:
+            None
+        """
         # ex = e.x
         # ey = e.y
         t = c.find_withtag('le_point')
@@ -406,6 +563,16 @@ def MainWindow(opened=False, openedData={}):
         le_create_graph_lines()
 
     def re_remove_points(e):
+        """
+        Removes points from the right ear graph based on the current cursor position.
+        Triggered by a mouse click when in 'remove points' mode.
+
+        Args:
+            e (tk.Event): The mouse event.
+
+        Returns:
+            None
+        """
         # ex = e.x
         # ey = e.y
         t = c2.find_withtag('re_point')
@@ -422,6 +589,16 @@ def MainWindow(opened=False, openedData={}):
         re_create_graph_lines()
 
     def le_filter_points():
+        """
+        Filters and sorts points for the left ear graph to prepare for line drawing.
+        Separates points into categories (AC/BC, Masked/Unmasked) and handles overlaps.
+
+        Args:
+            None
+
+        Returns:
+            dict: A dictionary of filtered and sorted points keyed by category.
+        """
         temp_points = {
             'red_circle': points['red_circle']+points['red_circle_nr']+points['red_triangle']+points['red_triangle_nr'],
             'blue_X': points['blue_X']+points['blue_X_nr']+points['blue_square']+points['blue_square_nr'],
@@ -450,6 +627,16 @@ def MainWindow(opened=False, openedData={}):
                     new_temp_points[arg].append(a)
         return new_temp_points
     def re_filter_points():
+        """
+        Filters and sorts points for the right ear graph to prepare for line drawing.
+        Separates points into categories and handles overlaps.
+
+        Args:
+            None
+
+        Returns:
+            dict: A dictionary of filtered and sorted points keyed by category.
+        """
         temp_points = {
             'red_circle': points['red_circle']+points['red_circle_nr']+points['red_triangle']+points['red_triangle_nr'],
             'blue_X': points['blue_X']+points['blue_X_nr']+points['blue_square']+points['blue_square_nr'],
@@ -479,6 +666,16 @@ def MainWindow(opened=False, openedData={}):
         return new_temp_points
 
     def le_create_graph_lines():
+        """
+        Draws connecting lines between points on the left ear graph.
+        Redraws all lines based on the current set of points.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         # t = c.find()
         c.delete('lines')
 
@@ -519,6 +716,16 @@ def MainWindow(opened=False, openedData={}):
                     pass
 
     def re_create_graph_lines():
+        """
+        Draws connecting lines between points on the right ear graph.
+        Redraws all lines based on the current set of points.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         # t = c.find()
         c2.delete('lines')
 
@@ -550,6 +757,17 @@ def MainWindow(opened=False, openedData={}):
                     pass
 
     def le_evn(e, arg):
+        """
+        Handles mouse click events on the left ear canvas to place symbols.
+        Adds a new point/symbol at the cursor location and updates the graph lines.
+
+        Args:
+            e (tk.Event): The mouse event.
+            arg (str): The type of symbol to place (e.g., 'red_circle', 'red_triangle').
+
+        Returns:
+            None
+        """
         xx = c.canvasx(e.x)
         yy = c.canvasy(e.y)
         t = c.find_withtag('le_point')
@@ -616,6 +834,17 @@ def MainWindow(opened=False, openedData={}):
 
 
     def re_evn(e, arg):
+        """
+        Handles mouse click events on the right ear canvas to place symbols.
+        Adds a new point/symbol at the cursor location and updates the graph lines.
+
+        Args:
+            e (tk.Event): The mouse event.
+            arg (str): The type of symbol to place (e.g., 'blue_X', 'blue_square').
+
+        Returns:
+            None
+        """
         xx = c2.canvasx(e.x)
         yy = c2.canvasy(e.y)
         t = c2.find_withtag('re_point')
@@ -753,6 +982,18 @@ def MainWindow(opened=False, openedData={}):
 
     active_btn = ""
     def insert_image(arg1, arg2, text):
+        """
+        Activates the drawing mode for a specific symbol pair (Left/Right).
+        Binds the click events to the respective canvas functions.
+
+        Args:
+            arg1 (str): The left ear symbol type.
+            arg2 (str): The right ear symbol type.
+            text (str): The text identifier of the active button.
+
+        Returns:
+            None
+        """
         c.bind('<Button-1>', lambda event, arg=arg1: le_evn(event, arg))
         c2.bind('<Button-1>', lambda event, arg=arg2: re_evn(event, arg2))
         nonlocal active_btn
@@ -769,6 +1010,15 @@ def MainWindow(opened=False, openedData={}):
             
         
     def cancel_all():
+        """
+        Cancels the current drawing action and unbinds mouse events from the canvas.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         c.unbind('<Button-1>')
         c2.unbind('<Button-1>')
         for w in graph_button_frame.winfo_children():
@@ -776,6 +1026,16 @@ def MainWindow(opened=False, openedData={}):
         pass
 
     def le_mot(e):
+        """
+        Handles mouse motion on the left ear canvas to show a cursor guide.
+        Snaps the guide to the nearest grid point.
+
+        Args:
+            e (tk.Event): The mouse motion event.
+
+        Returns:
+            None
+        """
         xg = (e.x+GRID/2)//GRID
         yg = (e.y+YGRID/2)//YGRID
         t = c.find_withtag('le_point')
@@ -788,6 +1048,16 @@ def MainWindow(opened=False, openedData={}):
         
 
     def re_mot(e):
+        """
+        Handles mouse motion on the right ear canvas to show a cursor guide.
+        Snaps the guide to the nearest grid point.
+
+        Args:
+            e (tk.Event): The mouse motion event.
+
+        Returns:
+            None
+        """
         xg = (e.x+GRID/2)//GRID
         yg = (e.y+YGRID/2)//YGRID
         t = c2.find_withtag('re_point')
@@ -804,6 +1074,16 @@ def MainWindow(opened=False, openedData={}):
 
 
     def le_evn_opened(arg, p):
+        """
+        Re-draws points on the left ear graph when opening an existing case.
+
+        Args:
+            arg (str): The symbol type.
+            p (list): The point data [x, y, tag].
+
+        Returns:
+            None
+        """
         oc = (p[0], p[1])
         if (arg == 'red_unmasked_sf'):
             le_check_y_for_same(arg, oc[0], oc[1])
@@ -886,6 +1166,16 @@ def MainWindow(opened=False, openedData={}):
             points_count[arg]+=1
 
     def re_evn_opened(arg, p):
+        """
+        Re-draws points on the right ear graph when opening an existing case.
+
+        Args:
+            arg (str): The symbol type.
+            p (list): The point data [x, y, tag].
+
+        Returns:
+            None
+        """
         oc = (p[0], p[1])
         if (arg == 'blue_unmasked_sf'):
             le_check_y_for_same(arg, oc[0], oc[1])
@@ -974,12 +1264,31 @@ def MainWindow(opened=False, openedData={}):
 
 
     def display_points():
+        """
+        Debug function to print points.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         # print(points)
         for a in points.values():
             # print(len(a))
             pass
 
     def bind_remove_points():
+        """
+        Activates the 'remove points' mode.
+        Unbinds symbol placement events and binds removal events to the canvases.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         c.unbind('<Button-1>')
         c.bind('<Button-1>', le_remove_points)
         c2.unbind('<Button-1>')
@@ -991,6 +1300,16 @@ def MainWindow(opened=False, openedData={}):
                 w.config(state="normal")
 
     def create_ss():
+        """
+        Captures screenshots of the left and right ear graphs.
+        Saves the images to the template directory for reporting.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         box = (le_graph_frame.winfo_rootx(),le_graph_frame.winfo_rooty(),le_graph_frame.winfo_rootx()+le_graph_frame.winfo_width(),le_graph_frame.winfo_rooty() + le_graph_frame.winfo_height())
         # box = (le_graph_frame.winfo_rootx(),le_graph_frame.winfo_rooty(), 500 , 500)
         box2 = (re_graph_frame.winfo_rootx(), re_graph_frame.winfo_rooty(), re_graph_frame.winfo_rootx() + re_graph_frame.winfo_width(), re_graph_frame.winfo_rooty() + re_graph_frame.winfo_height())
@@ -1006,6 +1325,16 @@ def MainWindow(opened=False, openedData={}):
 
     
     def take_ss(repeat=True):
+        """
+        Prepares canvases and calls `create_ss` to take screenshots.
+        Temporarily hides cursor points before capturing.
+
+        Args:
+            repeat (bool): A hack to ensure the screenshot captures correctly by repeating the process once.
+
+        Returns:
+            None
+        """
         c.itemconfigure('le_point', state='hidden')
         c2.itemconfigure('re_point', state='hidden')
         # my_canvas.yview_moveto(float(0))
@@ -1015,6 +1344,16 @@ def MainWindow(opened=False, openedData={}):
             pass
     
     def copy_func(_from, _to):
+        """
+        Copies points from one symbol type to another.
+
+        Args:
+            _from (str): The source symbol type key.
+            _to (str): The destination symbol type key.
+
+        Returns:
+            None
+        """
         print(points[_from])
         print(points[_to])
         for a in points[_to]:
@@ -1024,6 +1363,16 @@ def MainWindow(opened=False, openedData={}):
             a[2].replace(_from, _to)
 
     def copy_func_rev(_to, _from):
+        """
+        Copies points from one symbol type to another (reverse direction).
+
+        Args:
+            _to (str): The destination symbol type key.
+            _from (str): The source symbol type key.
+
+        Returns:
+            None
+        """
         print(points[_from])
         print(points[_to])
         for a in points[_to]:
@@ -1034,6 +1383,15 @@ def MainWindow(opened=False, openedData={}):
 
 
     def copy_left_to_right():
+        """
+        Copies all points from the left ear graph to the right ear graph for the active symbol type.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         if (active_btn == "Unmasked AC"):
             copy_func("red_circle", "blue_X")
         if (active_btn == "Masked AC"):
@@ -1068,6 +1426,15 @@ def MainWindow(opened=False, openedData={}):
         pass
 
     def copy_right_to_left():
+        """
+        Copies all points from the right ear graph to the left ear graph for the active symbol type.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         if (active_btn == "Unmasked AC"):
             copy_func_rev("red_circle", "blue_X")
         if (active_btn == "Masked AC"):
@@ -1257,10 +1624,28 @@ def MainWindow(opened=False, openedData={}):
     right_ear.grid(row=0, column=1, columnspan=7, sticky="we")
 
     def re_default():
+        """
+        Sets the default text for the right ear finding.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         right_ear.insert(0, "Hearing sensitivity within normal limits")
         pass
 
     def le_default():
+        """
+        Sets the default text for the left ear finding.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         left_ear.insert(0, "Hearing sensitivity within normal limits")
         pass
 
@@ -1314,6 +1699,15 @@ def MainWindow(opened=False, openedData={}):
 
     curr_date = datetime.today().strftime('%Y-%m-%d')
     def getPta(points):
+        """
+        Calculates the Pure Tone Average (PTA) for both ears based on graph points.
+
+        Args:
+            points (dict): The dictionary of points on the graph.
+
+        Returns:
+            list: A list containing [Right PTA, Left PTA] as strings.
+        """
         lPtaVal = 0
         rPtaVal = 0
         if len(points['red_triangle']) != 0:
@@ -1340,6 +1734,16 @@ def MainWindow(opened=False, openedData={}):
         pass
 
     def submit_form():
+        """
+        Submits the form data to the database and generates a PDF report.
+        Inserts a new record into the `cases` table.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         # take_ss()   
         with open('template/pdf.html', 'r') as f:
             html_file = f.read()
@@ -1405,6 +1809,16 @@ def MainWindow(opened=False, openedData={}):
         driver.execute_script('window.print()')
     
     def update_form():
+        """
+        Updates the existing case data in the database and generates a PDF report.
+        Updates the record in the `cases` table.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
         # take_ss()   
         with open('template/pdf.html', 'r') as f:
             html_file = f.read()
